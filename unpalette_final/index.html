@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unpalette | Color Collaborator</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Dependencies -->
+    <script>window.process = { env: { NODE_ENV: 'development' } };</script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/chroma-js@2.4.2/chroma.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=IBM+Plex+Mono:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Google Sans Code"', 'Inter', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    },
+                    colors: {
+                        bg: '#050505',
+                        fg: '#ffffff',
+                        lime: '#d4fc79',
+                        pink: '#FA6599',
+                        panel: '#111111',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg: #050505;
+            --white: #ffffff;
+            --lime: #d4fc79;
+            --pink: #FA6599;
+            --grey: #1a1a1a;
+            --border-thin: 1px;
+            --spacing-lg: 60px;
+            --spacing-md: 32px;
+            --spacing-sm: 16px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--white);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            line-height: 1.25;
+            touch-action: manipulation;
+        }
+
+        /* --- Scrollbar Customization --- */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--grey);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--pink);
+        }
+
+        /* Neo Brutalist Utility Classes */
+        .brutal-border {
+            border: 3px solid #ffffff;
+        }
+
+        .brutal-shadow {
+            box-shadow: 6px 6px 0px #d4fc79;
+        }
+
+        .brutal-shadow-pink {
+            box-shadow: 6px 6px 0px #FA6599;
+        }
+
+        .brutal-shadow-white {
+            box-shadow: 6px 6px 0px #ffffff;
+        }
+
+        .brutal-card {
+            background-color: transparent;
+            border: var(--border-thin) solid rgba(255, 255, 255, 0.1);
+            padding: var(--spacing-sm);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .brutal-card:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .mesh-gradient-luminous {
+            background-color: #ffffff;
+            background-image:
+                radial-gradient(at 0% 0%, hsla(186, 100%, 94%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225, 100%, 92%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(339, 100%, 95%, 1) 0, transparent 50%),
+                radial-gradient(at 0% 50%, hsla(102, 100%, 94%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 50%, hsla(43, 100%, 92%, 1) 0, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(190, 100%, 93%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 100%, hsla(280, 100%, 95%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(10, 100%, 94%, 1) 0, transparent 50%);
+            background-size: 150% 150%;
+            animation: mesh-flow 25s ease infinite alternate;
+        }
+
+        @keyframes mesh-flow {
+            0% {
+                background-position: 0% 0%;
+            }
+
+            100% {
+                background-position: 100% 100%;
+            }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .brutal-button {
+            background: var(--white);
+            color: var(--bg);
+            border: none;
+            padding: 12px 28px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .brutal-button:hover {
+            background-color: #ff5e6c;
+            background-image:
+                radial-gradient(at 0% 0%, #ff5e6c 0%, transparent 60%),
+                radial-gradient(at 100% 0%, #ffdb3d 0%, transparent 60%),
+                radial-gradient(at 0% 100%, #3dff70 0%, transparent 60%),
+                radial-gradient(at 100% 100%, #3de8ff 0%, transparent 60%),
+                radial-gradient(at 50% 0%, #3d5cff 0%, transparent 60%),
+                radial-gradient(at 50% 100%, #e33dff 0%, transparent 60%),
+                radial-gradient(at 20% 40%, #ff4bed 0%, transparent 50%),
+                radial-gradient(at 80% 60%, #4bffff 0%, transparent 50%),
+                radial-gradient(at 40% 80%, #ff9e4b 0%, transparent 50%),
+                radial-gradient(at 60% 20%, #a44bff 0%, transparent 50%);
+            background-size: 300% 300%;
+            animation: freeform-flow 6s ease infinite;
+            color: var(--white);
+            transform: scale(1.05);
+        }
+
+        @keyframes freeform-flow {
+            0% {
+                background-position: 0% 0%;
+            }
+
+            50% {
+                background-position: 100% 100%;
+            }
+
+            100% {
+                background-position: 0% 0%;
+            }
+        }
+
+        .brutal-button-inverse {
+            background: transparent;
+            color: var(--white);
+            border: var(--border-thin) solid var(--white);
+            padding: 10px 24px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .brutal-button-inverse:hover {
+            background: var(--white);
+            color: var(--bg);
+        }
+
+        .brutal-input {
+            background-color: transparent;
+            border: var(--border-thin) solid rgba(255, 255, 255, 0.2);
+            color: var(--white);
+            font-family: 'IBM Plex Mono', monospace;
+            padding: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        .brutal-input:focus {
+            border-color: var(--lime);
+            outline: none;
+        }
+
+        /* --- Custom Cursor --- */
+        #custom-cursor {
+            width: 8px;
+            height: 8px;
+            background: var(--white);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transition: transform 0.1s ease;
+        }
+
+        .cursor-hover {
+            transform: scale(4);
+            background: var(--pink) !important;
+        }
+
+        .radiating-aura-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .aura-dot {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(20px);
+            opacity: 0;
+            background: linear-gradient(135deg, #ffb3ba, #ffdfba, #ffffba, #baffc9, #bae1ff, #d0baff, #ffb3ba);
+            background-size: 300% 300%;
+        }
+
+        .dot-1 {
+            top: -30px;
+            left: -20px;
+            animation: dot-pop 6s ease-in-out 0s infinite, gradient-flow 5s linear -2s infinite;
+        }
+
+        .dot-2 {
+            bottom: -50px;
+            right: -20px;
+            animation: dot-pop 7s ease-in-out 2s infinite, gradient-flow 6s linear -4s infinite alternate;
+        }
+
+        .dot-3 {
+            top: 40px;
+            left: 30%;
+            animation: dot-pop 8s ease-in-out 4s infinite, gradient-flow 7s linear -6s infinite;
+        }
+
+        @keyframes dot-pop {
+            0% {
+                transform: scale(0.6) translate(0, 0);
+                opacity: 0;
+            }
+
+            40% {
+                transform: scale(2) translate(15px, -15px);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(0.6) translate(-10px, 10px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes gradient-flow {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .radiating-aura-content {
+            position: relative;
+            z-index: 1;
+            display: inline-block;
+        }
+
+        /* --- Logo Wave Effect --- */
+        .logo-wave-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-wave {
+            position: absolute;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle, rgba(212, 252, 121, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: wave-pulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes wave-pulse {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.2;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(0.8);
+                opacity: 0.2;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+        const MotionLib = window.Motion || window.FramerMotion;
+        const { motion, AnimatePresence } = MotionLib;
+
+        // ==========================================
+        // 1. Core Logic: AI Meaning & Heuristics
+        // ==========================================
+
+        const MeaningEngine = {
+            generateAnalysis: (colors) => {
+                const chromas = colors.map(c => chroma(c));
+                let avgS = 0, temps = [];
+                chromas.forEach(c => {
+                    const sat = c.hsl()[1];
+                    if (!isNaN(sat)) avgS += sat;
+                    const temp = c.temperature();
+                    if (!isNaN(temp)) temps.push(temp);
+                });
+                avgS /= colors.length;
+                const avgTemp = temps.length > 0 ? (temps.reduce((a, b) => a + b, 0) / temps.length) : 6500;
+                const isWarm = avgTemp < 6500;
+                const contrastRatio = chroma.contrast(chromas[0], chromas[colors.length - 1]).toFixed(2);
+
+                const roles = ["Anchor", "Accent", "Energy", "Neutral", "Depth"];
+                const environments = isWarm ? ["Sunswept Studio", "Clay Workshop", "Autumnal Library"] : ["Glacial Gallery", "Obsidian Workspace", "Twilight Terminal"];
+
+                return {
+                    technical: {
+                        temperature: `${Math.round(avgTemp)}K`,
+                        contrast: contrastRatio,
+                        saturation: avgS > 0.6 ? 'High' : (avgS < 0.3 ? 'Low' : 'Moderate'),
+                        accessibility: contrastRatio > 4.5 ? 'AA Compliant' : 'Decorative Only'
+                    },
+                    sensory: environments,
+                    roles: roles.map((r, i) => ({ role: r, color: colors[i] }))
+                };
+            },
+
+            collaborate: (currentColors, lockedStates, prompt, userHistory) => {
+                const newColors = [...currentColors];
+                const p = prompt.toLowerCase();
+
+                // If user just presses 'generate' without a prompt, optionally bias towards their history
+                let baseHueTarget = null;
+                if (!prompt && userHistory.length > 0) {
+                    // 50% chance to bias towards a random historical favorite
+                    if (Math.random() > 0.5) {
+                        const historyColor = userHistory[Math.floor(Math.random() * userHistory.length)];
+                        baseHueTarget = chroma(historyColor).hsl()[0];
+                    }
+                }
+
+                let hueShift = 0, satShift = 0, lightShift = 0;
+
+                if (p.includes('summery') || p.includes('warm') || p.includes('hot')) { hueShift = -30; satShift = 0.2; }
+                if (p.includes('cold') || p.includes('cool') || p.includes('winter')) { hueShift = 30; satShift = -0.1; }
+                if (p.includes('dark') || p.includes('deep')) lightShift = -0.2;
+                if (p.includes('light') || p.includes('pastel') || p.includes('airy')) { lightShift = 0.3; satShift = -0.2; }
+                if (p.includes('vibrant') || p.includes('pop') || p.includes('bright')) satShift = 0.4;
+                if (p.includes('mute') || p.includes('subtle') || p.includes('grey') || p.includes('boring')) satShift = -0.4;
+                if (p.includes('surprised') || p.includes('crazy') || p.includes('wild')) { hueShift = Math.random() * 180; satShift = 0.5; }
+
+                for (let i = 0; i < 5; i++) {
+                    if (!lockedStates[i]) {
+                        if (hueShift === 0 && satShift === 0 && lightShift === 0 && baseHueTarget === null) {
+                            newColors[i] = chroma.random().hex();
+                        } else {
+                            let bc;
+                            if (hueShift === 0 && satShift === 0 && lightShift === 0 && baseHueTarget !== null) {
+                                // Bias towards history
+                                bc = chroma.hsl(baseHueTarget + (Math.random() * 60 - 30), Math.random(), Math.random());
+                            } else {
+                                // Bias towards prompt
+                                bc = chroma(currentColors[i]).set('hsl.h', `+${hueShift}`);
+                                bc = satShift > 0 ? bc.saturate(satShift * 5) : bc.desaturate(Math.abs(satShift) * 5);
+                                bc = lightShift > 0 ? bc.brighten(lightShift * 3) : bc.darken(Math.abs(lightShift) * 3);
+                                bc = bc.set('hsl.h', `+${Math.random() * 20 - 10}`); // Add slight chaotic drift
+                            }
+                            newColors[i] = bc.hex();
+                        }
+                    }
+                }
+                return newColors;
+            }
+        };
+
+        // ==========================================
+        // 2. UI Components
+        // ==========================================
+
+        const Navbar = ({ onNavigate, currentScene }) => (
+            <nav className="fixed top-0 w-full bg-[#d7ff81] z-50 border-b border-black/5 backdrop-blur-md">
+                <div className="max-w-7xl mx-auto px-10 h-24 flex justify-between items-center">
+                    <div className="flex items-center gap-4 cursor-pointer" onClick={() => onNavigate('landing')}>
+                        <img src="navbar_logo.png" alt="Unpalette" className="h-8 w-auto object-contain select-none pointer-events-none" />
+                    </div>
+                    <div className="flex gap-8 items-center list-none uppercase text-[10px] tracking-widest text-black/60 font-mono">
+                        <li className={currentScene === 'onboarding' ? 'opacity-100 font-bold' : 'cursor-pointer hover:opacity-100 transition-opacity'} onClick={() => onNavigate('onboarding')}>Create</li>
+                        <li className={currentScene === 'curator' ? 'opacity-100 font-bold' : 'cursor-pointer hover:opacity-100 transition-opacity'} onClick={() => onNavigate('curator')}>Workspace</li>
+                        <li className={currentScene === 'library' ? 'opacity-100 font-bold' : 'cursor-pointer hover:opacity-100 transition-opacity'} onClick={() => onNavigate('library')}>Library</li>
+                        <li className={currentScene === 'profile' ? 'opacity-100 font-bold text-pink' : 'cursor-pointer hover:opacity-100 transition-opacity'} onClick={() => onNavigate('profile')}>Profile</li>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        // --- SCENE 1: Landing ---
+        const LandingScene = ({ onNavigate }) => {
+            return (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 1 }}
+                    className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden bg-[#d7ff81] cursor-pointer"
+                    onClick={() => onNavigate('onboarding')}
+                >
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 1.5, ease: "easeOut" }}
+                        className="z-10 w-full max-w-5xl px-8 flex justify-center items-center"
+                    >
+                        <img
+                            src="brand_hero_v4.png"
+                            alt="Unpalette Brand"
+                            className="w-full h-auto object-contain select-none pointer-events-none mix-blend-multiply"
+                        />
+                    </motion.div>
+                </motion.div>
+            );
+        };
+
+        // --- SCENE 2: Personal Palette Selection ---
+        const COLOR_CATEGORIES = [
+            {
+                name: 'Red',
+                color: '#ff4b5c',
+                shades: [
+                    ...chroma.scale(['#ffb3ba', '#ff4b5c', '#800020']).colors(33), // Blue-based/Crimson
+                    ...chroma.scale(['#ffcccc', '#ff0000', '#470001']).colors(34), // Pure/Scarlet
+                    ...chroma.scale(['#ffd1dc', '#ff4500', '#8b0000']).colors(33)  // Orange-based/Vermilion
+                ]
+            },
+            {
+                name: 'Orange',
+                color: '#ff9d4b',
+                shades: [
+                    ...chroma.scale(['#ffeadb', '#ff9d4b', '#ff4500']).colors(33), // Bright/Sat
+                    ...chroma.scale(['#ffcc99', '#e67e22', '#6e2b00']).colors(34), // Burnt/Earthy
+                    ...chroma.scale(['#ffe5b4', '#ffa500', '#d35400']).colors(33)  // Peach/Golden
+                ]
+            },
+            {
+                name: 'Yellow',
+                color: '#ffdb3d',
+                shades: [
+                    ...chroma.scale(['#ffffd1', '#ffdb3d', '#f1c40f']).colors(33), // Lemon/Cold
+                    ...chroma.scale(['#fff9c4', '#fdd835', '#f57f17']).colors(34), // Golden/Warm
+                    ...chroma.scale(['#fafad2', '#ffff00', '#808000']).colors(33)  // Acid/Olive-tint
+                ]
+            },
+            {
+                name: 'Green',
+                color: '#3dff70',
+                shades: [
+                    ...chroma.scale(['#e8f5e9', '#3dff70', '#1b5e20']).colors(33), // Emerald/Fresh
+                    ...chroma.scale(['#f1f8e9', '#8bc34a', '#33691e']).colors(34), // Lime/Earth
+                    ...chroma.scale(['#e0f2f1', '#4db6ac', '#004d40']).colors(33)  // Teal/Forest
+                ]
+            },
+            {
+                name: 'Cyan',
+                color: '#3de8ff',
+                shades: [
+                    ...chroma.scale(['#e0f7fa', '#3de8ff', '#006064']).colors(33), // Electric/Ice
+                    ...chroma.scale(['#b2ebf2', '#00bcd4', '#00838f']).colors(34), // Sky/Cerulean
+                    ...chroma.scale(['#e0f2f1', '#26a69a', '#004d40']).colors(33)  // Turquoise/Mint
+                ]
+            },
+            {
+                name: 'Blue',
+                color: '#3d5cff',
+                shades: [
+                    ...chroma.scale(['#e3f2fd', '#3d5cff', '#0d47a1']).colors(33), // Royal/Vibrant
+                    ...chroma.scale(['#e8eaf6', '#3f51b5', '#1a237e']).colors(34), // Indigo/Deep
+                    ...chroma.scale(['#e1f5fe', '#03a9f4', '#01579b']).colors(33)  // Electric/Light
+                ]
+            },
+            {
+                name: 'Purple',
+                color: '#b03dff',
+                shades: [
+                    ...chroma.scale(['#f3e5f5', '#b03dff', '#4a148c']).colors(33), // Royal/Violet
+                    ...chroma.scale(['#ede7f6', '#673ab7', '#311b92']).colors(34), // Deep/Grape
+                    ...chroma.scale(['#fce4ec', '#d81b60', '#880e4f']).colors(33)  // Magenta-tint
+                ]
+            },
+            {
+                name: 'Pink',
+                color: '#ff3d9e',
+                shades: [
+                    ...chroma.scale(['#fce4ec', '#ff3d9e', '#880e4f']).colors(33), // Hot/Neon
+                    ...chroma.scale(['#f8bbd0', '#e91e63', '#ad1457']).colors(34), // Strawberry/Sweet
+                    ...chroma.scale(['#fff1f0', '#ff4d4f', '#a8071a']).colors(33)  // Rose/Coral-tint
+                ]
+            },
+            {
+                name: 'Neutral',
+                color: '#888888',
+                shades: [
+                    ...chroma.scale(['#ffffff', '#f5f5f5', '#e0e0e0', '#bdbdbd']).colors(33), // Silvers/Whites
+                    ...chroma.scale(['#9e9e9e', '#757575', '#616161', '#424242']).colors(34), // Grays/Mid
+                    ...chroma.scale(['#333333', '#212121', '#000000']).colors(33)  // Onyx/Blacks
+                ]
+            }
+        ];
+
+        const PersonalPaletteScene = ({ onNavigate, addPreferences, preferences }) => {
+            const [selected, setSelected] = useState(preferences || []);
+            const [activeCategory, setActiveCategory] = useState(null);
+            const targetCount = 30;
+
+            const toggleColor = (c) => {
+                if (selected.includes(c)) setSelected(selected.filter(x => x !== c));
+                else if (selected.length < targetCount) setSelected([...selected, c]);
+            };
+
+            const handleComplete = () => {
+                if (selected.length === targetCount) {
+                    addPreferences(selected);
+                    onNavigate('curator');
+                }
+            };
+
+            return (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="min-h-screen pt-32 pb-32 px-10 max-w-none mx-auto flex flex-col items-center w-full overflow-x-hidden mesh-gradient-luminous text-black relative"
+                >
+                    <div className="text-center mb-12">
+                        <h2 className="text-4xl font-black uppercase tracking-tight text-gray-900 mb-4">Core Palette</h2>
+                        <div className="flex flex-col items-center gap-3">
+                            <p className="text-gray-400 text-[11px] font-mono tracking-widest uppercase">
+                                Collection Progress: {selected.length} / {targetCount}
+                            </p>
+                            <div className="w-80 h-1 bg-gray-100 rounded-full overflow-hidden">
+                                <motion.div
+                                    className="h-full bg-pink"
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${(selected.length / targetCount) * 100}%` }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Category Grid */}
+                    <div className="grid grid-cols-3 md:grid-cols-9 gap-4 mb-12 w-full">
+                        {COLOR_CATEGORIES.map((cat) => (
+                            <motion.button
+                                key={cat.name}
+                                whileHover={{ y: -5, scale: 1.02 }}
+                                onClick={() => setActiveCategory(activeCategory === cat.name ? null : cat.name)}
+                                className={`aspect-square flex flex-col items-center justify-center gap-2 border transition-all glass-card ${activeCategory === cat.name ? 'border-black bg-white/60 shadow-inner' : 'border-white/20 hover:border-white/40 shadow-sm'}`}
+                            >
+                                <div className="w-10 h-10 rounded-sm shadow-md" style={{ backgroundColor: cat.color }} />
+                                <span className="text-[10px] font-black uppercase tracking-tighter text-black/60">{cat.name}</span>
+                            </motion.button>
+                        ))}
+                    </div>
+
+                    {/* Shade Drawer */}
+                    <AnimatePresence mode="wait">
+                        {activeCategory && (
+                            <motion.div
+                                key={activeCategory}
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                className="w-full overflow-hidden mb-16"
+                            >
+                                <div className="glass-panel p-8 rounded-sm shadow-2xl relative z-20">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-black/40">Select Shades of {activeCategory}</h3>
+                                        <button onClick={() => setActiveCategory(null)} className="text-[10px] text-black/30 hover:text-black uppercase font-mono">Close Drawer</button>
+                                    </div>
+                                    <div className="grid grid-cols-5 md:grid-cols-10 lg:grid-cols-20 gap-1.5">
+                                        {COLOR_CATEGORIES.find(c => c.name === activeCategory).shades.map((shade) => {
+                                            const isSelected = selected.includes(shade);
+                                            return (
+                                                <motion.div
+                                                    key={shade}
+                                                    whileHover={{ zIndex: 10, outline: '2px solid black' }}
+                                                    onClick={() => toggleColor(shade)}
+                                                    className={`aspect-square cursor-pointer transition-all ${isSelected ? 'ring-2 ring-black ring-inset z-10' : 'opacity-90 hover:opacity-100'}`}
+                                                    style={{ backgroundColor: shade }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    {/* Pantone Swatch Strip */}
+                    <div className="w-full overflow-hidden">
+                        <div className="flex overflow-x-auto gap-4 pb-8 mb-12 scrollbar-thin scrollbar-thumb-gray-200 px-4 mask-fade-edges w-full">
+                            {selected.length === 0 && (
+                                <div className="w-full flex justify-center items-center h-48 border border-dashed border-gray-200 text-gray-300 font-mono text-[10px] uppercase tracking-widest">
+                                    Open a category to begin your curation
+                                </div>
+                            )}
+                            {selected.map((color, i) => (
+                                <motion.div
+                                    key={`${color}-${i}`}
+                                    initial={{ x: 20, opacity: 0 }}
+                                    animate={{ x: 0, opacity: 1 }}
+                                    className="flex-shrink-0 w-28 h-44 bg-white flex flex-col group relative shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_30px_60px_rgba(0,0,0,0.15)] transition-shadow"
+                                >
+                                    <div className="flex-grow shadow-inner" style={{ backgroundColor: color }} />
+                                    <div className="p-3">
+                                        <div className="text-[10px] font-black text-black leading-none mb-1 uppercase">Unpalett#e</div>
+                                        <div className="text-[9px] font-mono text-black/60 uppercase tracking-tighter mb-2">{color}</div>
+                                        <div className="text-[8px] font-bold text-black/30 uppercase leading-none">Aura Core</div>
+                                    </div>
+                                    <button
+                                        onClick={() => toggleColor(color)}
+                                        className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black rounded-full flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity border border-black/10 shadow-sm"
+                                    >
+                                        ✕
+                                    </button>
+                                </motion.div>
+                            ))}
+                        </div>
+
+                        <div className="flex justify-center">
+                            <button
+                                onClick={handleComplete}
+                                disabled={selected.length < targetCount}
+                                className={`brutal-button-inverse border-black text-black px-12 py-3 hover:bg-black hover:text-white transition-all ${selected.length < targetCount ? 'opacity-20 cursor-not-allowed grayscale' : ''}`}
+                            >
+                                {selected.length < targetCount ? `${targetCount - selected.length} more` : 'Finalize & Enter Workspace'}
+                            </button>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // Scenes 2.5 and 3 removed per user request.
+
+
+
+        // --- SCENE 4: Collaboration Gallery (The Collaborator) ---
+        const CuratorScene = ({ history, onSave, onGoToLibrary, onGenerate }) => {
+            const [displayCount, setDisplayCount] = useState(3);
+            const [activeFilter, setActiveFilter] = useState('All');
+            const [savedFeedback, setSavedFeedback] = useState(null);
+
+            const getReadableColor = (bg) => chroma(bg).luminance() > 0.5 ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)';
+
+            const generateExhaustiveSet = (size) => {
+                const results = [];
+                const pool = [...history];
+                if (!pool.length) return [];
+
+                // Shuffle pool
+                const shuffled = [...pool].sort(() => Math.random() - 0.5);
+
+                // DOUBLE THE COUNT: Aim for ~32-40 palettes for a "wide assortment"
+                const count = 32;
+
+                for (let i = 0; i < count; i++) {
+                    const palette = [];
+                    // Main color from the core pool
+                    const coreBase = shuffled[i % shuffled.length];
+
+                    // VARIANT LOGIC: Occasionally use a color variant instead of literal core color
+                    const getVariant = (c) => {
+                        if (Math.random() > 0.4) {
+                            // Subtle shift in LCH for perceptual similarity but distinct shade
+                            return chroma(c).set('lch.l', `+${Math.random() * 20 - 10}`)
+                                .set('lch.c', `+${Math.random() * 10 - 5}`)
+                                .hex();
+                        }
+                        return c;
+                    };
+
+                    palette.push(getVariant(coreBase));
+
+                    // Fill the rest with variants of other colors from the pool
+                    for (let j = 1; j < size; j++) {
+                        const otherColor = pool[Math.floor(Math.random() * pool.length)];
+                        palette.push(getVariant(otherColor));
+                    }
+                    results.push(palette);
+                }
+                return results;
+            };
+
+            const [tallPalettes, setTallPalettes] = useState([]);
+            const [customPalette, setCustomPalette] = useState([]);
+
+            const addToCustom = (color) => {
+                if (customPalette.length < displayCount) {
+                    setCustomPalette([...customPalette, color]);
+                }
+            };
+
+            const removeFromCustom = (index) => {
+                setCustomPalette(customPalette.filter((_, i) => i !== index));
+            };
+
+            useEffect(() => {
+                if (history.length) {
+                    setTallPalettes(generateExhaustiveSet(displayCount));
+                }
+            }, [history, displayCount]);
+
+            const swapMainColor = (index) => {
+                const newPalettes = [...tallPalettes];
+                const p = [...newPalettes[index]];
+                // Rotate: [0, 1, 2] -> [1, 2, 0]
+                const shifted = [...p.slice(1), p[0]];
+                newPalettes[index] = shifted;
+                setTallPalettes(newPalettes);
+            };
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen bg-white text-black font-sans selection:bg-pink selection:text-white">
+                    {/* SKETCH-INSPIRED HEADER */}
+                    <div className="pt-48 px-12 pb-12 border-b border-gray-100 mb-12">
+                        <div className="flex justify-between items-start mb-12">
+                            <div>
+                                <h1 className="text-4xl font-black uppercase tracking-tighter leading-none mb-1">Color</h1>
+                                <p className="text-[11px] font-mono font-bold uppercase tracking-[0.4em] opacity-80">Collaborator</p>
+                                <p className="text-[8px] uppercase font-bold tracking-widest opacity-20 mt-2">Workspace v1.2</p>
+                            </div>
+                            <div className="flex flex-col items-end gap-6">
+                                <button
+                                    onClick={onGoToLibrary}
+                                    className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 hover:text-pink transition-colors flex items-center gap-2 group"
+                                >
+                                    View Saved Library
+                                    <span className="w-6 h-6 rounded-full border border-gray-100 flex items-center justify-center text-[8px] group-hover:border-pink group-hover:bg-pink group-hover:text-white transition-all text-gray-300">→</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* CONTROLS */}
+                        <div className="flex flex-col md:flex-row justify-start items-start gap-8">
+                            <div className="flex bg-gray-50 p-1 rounded-sm border border-gray-100">
+                                {[2, 3, 4, 5].map(num => (
+                                    <button
+                                        key={num}
+                                        onClick={() => setDisplayCount(num)}
+                                        className={`px-8 py-2 text-[11px] font-black uppercase tracking-widest rounded-sm transition-all ${displayCount === num ? 'bg-white text-black shadow-sm' : 'text-black/30 hover:text-black'}`}
+                                    >
+                                        {num} Colors
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* CUSTOM PALETTE CREATOR (THE BUILDER) */}
+                    <div className="px-12 mb-32">
+                        <div className="bg-gray-50 border-2 border-dashed border-gray-201 p-12 rounded-sm relative overflow-hidden">
+                            <div className="relative z-10">
+                                <span className="text-[10px] font-mono tracking-[0.3em] text-pink uppercase mb-4 block">Manual Workspace</span>
+                                <h2 className="text-3xl font-black uppercase tracking-tighter mb-4">Craft Your Own Palette</h2>
+                                <p className="text-xs text-gray-500 mb-12 max-w-xl">Combine your curated colors into a custom pattern. These will be highlighted in your final export.</p>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+                                    {/* SELECTION POOL */}
+                                    <div>
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <span className="w-6 h-6 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-black">01</span>
+                                            <h3 className="text-[11px] font-black uppercase tracking-widest text-black italic">The Selection Pool</h3>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400 mb-6 font-mono leading-relaxed">Click colors from your 30-shade foundation to pull them into your active draft.</p>
+                                        <div className="grid grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-4 scrollbar-thin">
+                                            {history.map((c, i) => (
+                                                <motion.button
+                                                    key={i}
+                                                    whileHover={{ scale: 1.05, zIndex: 10 }}
+                                                    onClick={() => addToCustom(c)}
+                                                    className={`aspect-[3/4] rounded-sm border-2 transition-all ${customPalette.includes(c) ? 'border-pink ring-2 ring-pink ring-offset-2' : 'border-black/5 hover:border-gray-300'}`}
+                                                    style={{ backgroundColor: c }}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* DRAFT AREA */}
+                                    <div className="flex flex-col">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <span className="w-6 h-6 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-black">02</span>
+                                            <h3 className="text-[11px] font-black uppercase tracking-widest text-black italic">Active Draft</h3>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400 mb-6 font-mono leading-relaxed">Assemble up to {displayCount} colors into a unified sequence. Review contrast and energy.</p>
+                                        <div className="flex gap-4 h-64 mb-10">
+                                            {Array.from({ length: displayCount }).map((_, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="flex-1 border-2 border-dashed border-gray-200 rounded-sm relative flex flex-col group overflow-hidden transition-all"
+                                                    style={{ backgroundColor: customPalette[i] || 'transparent' }}
+                                                >
+                                                    {customPalette[i] && (
+                                                        <div className={`mt-auto p-4 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity ${chroma(customPalette[i]).luminance() > 0.5 ? 'bg-black/10 text-black' : 'bg-white/90 text-black'}`}>
+                                                            <p className="text-[9px] font-mono mb-2">{customPalette[i]}</p>
+                                                            <button
+                                                                onClick={() => removeFromCustom(i)}
+                                                                className="text-[9px] font-black uppercase text-pink hover:text-black transition-colors"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                    {!customPalette[i] && (
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <div className="w-1 h-6 bg-gray-200 rounded-full"></div>
+                                                            <div className="w-6 h-1 bg-gray-200 rounded-full absolute"></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <button
+                                            disabled={customPalette.length < displayCount}
+                                            onClick={() => {
+                                                setTallPalettes([customPalette.slice(0, displayCount), ...tallPalettes]);
+                                                setCustomPalette([]);
+                                            }}
+                                            className={`w-full py-4 text-[11px] font-black uppercase tracking-widest border-2 transition-all ${customPalette.length >= displayCount ? 'bg-black text-white border-black hover:bg-pink hover:border-pink' : 'bg-transparent text-gray-300 border-gray-100 cursor-not-allowed'}`}
+                                        >
+                                            Capture to Workspace ({customPalette.length}/{displayCount})
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {/* 03 UNIFIED TALL RECTANGLE GALLERY */}
+                    <div className="pt-24 border-t border-gray-100 mt-24 px-12 pb-48">
+                        <div className="flex items-center gap-3 mb-12">
+                            <span className="w-6 h-6 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-black">03</span>
+                            <h3 className="text-[11px] font-black uppercase tracking-widest text-black italic">Generative Collections</h3>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6">
+                            {tallPalettes.map((p, idx) => (
+                                <motion.div
+                                    key={`tall-${idx}`}
+                                    whileHover={{ y: -5 }}
+                                    className="aspect-[2/5] rounded-sm relative overflow-hidden flex flex-col p-6 shadow-sm group border border-gray-50"
+                                    style={{ backgroundColor: p[0] }}
+                                >
+                                    <div className="flex-1 flex flex-col justify-between">
+                                        <div className="flex flex-col gap-4 items-start">
+                                            {p.slice(1).map((c, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="w-16 h-8 rounded-full border border-black/5 transition-all hover:scale-[1.02]"
+                                                    style={{ backgroundColor: c }}
+                                                    title={c}
+                                                />
+                                            ))}
+                                        </div>
+                                        <div className="flex justify-center items-end mt-auto pt-8">
+                                            <h3 className={`text-lg font-sans font-black lowercase tracking-tight leading-none ${chroma(p[0]).luminance() > 0.5 ? 'text-black' : 'text-white'}`}>
+                                                #{p[0].replace('#', '')}
+                                            </h3>
+                                        </div>
+                                    </div>
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); swapMainColor(idx); }}
+                                            className="w-12 h-12 bg-white text-black rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-lg"
+                                            title="Swap Main Color"
+                                        >
+                                            {SMILEY_ICONS.neutral("w-4 h-4")}
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onSave(p);
+                                                setSavedFeedback(idx);
+                                                setTimeout(() => setSavedFeedback(null), 1500);
+                                            }}
+                                            className="px-6 py-2 bg-pink text-white text-[10px] font-black uppercase tracking-widest rounded-full hover:scale-105 transition-transform shadow-lg"
+                                        >
+                                            {savedFeedback === idx ? 'Saved!' : 'Save Selection'}
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Final Action Bar */}
+                    < div className="fixed bottom-0 left-0 w-full h-20 bg-white/95 backdrop-blur-md border-t border-gray-100 flex items-center justify-between px-12 z-50" >
+                        <div className="flex items-center gap-4">
+                            {SMILEY_ICONS.happy("w-5 h-5 text-pink")}
+                            <p className="text-[11px] font-black uppercase tracking-widest">Generative DNA Calibration</p>
+                        </div>
+                        <button onClick={onGenerate} className="brutal-button-inverse border-black text-black px-12 py-3 hover:bg-black hover:text-white transition-all">
+                            Reveal Final Atmospheric Profile
+                        </button>
+                    </div >
+                </motion.div >
+            );
+        };
+
+        // --- SCENE 6: Palette Library (Pinterest Style) ---
+        const LibraryScene = ({ library, setLibrary, onBack, hideHeader, isDark = false, compact = false }) => {
+            const [activeBoard, setActiveBoard] = useState('All');
+            const boards = ['All', ...new Set(library.map(p => p.board))];
+
+            const filteredLibrary = activeBoard === 'All'
+                ? library
+                : library.filter(p => p.board === activeBoard);
+
+            const deletePalette = (id) => {
+                setLibrary(prev => prev.filter(p => p.id !== id));
+            };
+
+            const renamePalette = (id, newName) => {
+                setLibrary(prev => prev.map(p => p.id === id ? { ...p, name: newName } : p));
+            };
+
+            const movePalette = (id, newBoard) => {
+                if (newBoard === 'New Board') {
+                    const name = prompt('Enter board name:');
+                    if (name) {
+                        setLibrary(prev => prev.map(p => p.id === id ? { ...p, board: name } : p));
+                        setActiveBoard(name);
+                    }
+                    return;
+                }
+                setLibrary(prev => prev.map(p => p.id === id ? { ...p, board: newBoard } : p));
+            };
+
+            return (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className={`min-h-screen ${isDark ? 'bg-transparent text-white' : 'bg-white text-black'} ${compact ? 'pt-0 pb-10 px-0' : 'pt-32 pb-32 px-12'}`}
+                >
+                    <div className={`max-w-7xl mx-auto ${compact ? 'px-0 py-0' : 'px-6 py-20'}`}>
+                        {!hideHeader && (
+                            <div className="flex justify-between items-end mb-16 px-4">
+                                <div>
+                                    <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">My Library</h1>
+                                    <p className={`text-[11px] font-mono ${isDark ? 'text-white/40' : 'text-gray-400'} uppercase tracking-widest`}>Organize and revisit your curated collections</p>
+                                </div>
+                                <button onClick={onBack} className={`brutal-button-inverse ${isDark ? 'border-white text-white hover:bg-white hover:text-black' : 'border-black text-black'}`}>Back to Workspace</button>
+                            </div>
+                        )}
+
+                        {/* BOARD TABS */}
+                        <div className={`flex gap-8 ${compact ? 'mb-8' : 'mb-12'} border-b ${isDark ? 'border-white/10' : 'border-gray-100'} ${compact ? 'px-0' : 'px-4'}`}>
+                            {boards.map(b => (
+                                <button
+                                    key={b}
+                                    onClick={() => setActiveBoard(b)}
+                                    className={`pb-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${activeBoard === b ? 'border-pink text-pink' : `border-transparent ${isDark ? 'text-white/30 hover:text-white' : 'text-gray-300 hover:text-black'}`}`}
+                                >
+                                    {b}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* SECTIONED GRID (By Color Count) */}
+                        <div className="space-y-24 px-4">
+                            {[2, 3, 4, 5].map(count => {
+                                const palettes = filteredLibrary.filter(p => p.palette.length === count);
+                                if (palettes.length === 0) return null;
+
+                                return (
+                                    <div key={count} className="space-y-8">
+                                        <div className="flex items-center gap-4">
+                                            <h3 className={`text-[11px] font-black uppercase tracking-[0.4em] ${isDark ? 'text-white/40' : 'text-gray-400'}`}>
+                                                {count} Color Palettes
+                                            </h3>
+                                            <div className={`flex-1 h-[1px] ${isDark ? 'bg-white/10' : 'bg-gray-100'}`}></div>
+                                            <span className={`text-[9px] font-mono ${isDark ? 'text-white/20' : 'text-gray-300'}`}>{palettes.length} saved</span>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-8">
+                                            {palettes.map((item) => (
+                                                <motion.div
+                                                    key={item.id}
+                                                    layout
+                                                    className={`group ${isDark ? 'bg-white/5 border-white/10 hover:border-white/30' : 'bg-white border-gray-100 shadow-sm hover:shadow-xl'} border rounded-sm overflow-hidden flex flex-col transition-all`}
+                                                >
+                                                    <div className="flex flex-col">
+                                                        {item.palette.map((c, i) => (
+                                                            <div key={i} className="h-12 w-full transition-transform hover:scale-[1.02]" style={{ backgroundColor: c }} />
+                                                        ))}
+                                                    </div>
+                                                    <div className="p-6">
+                                                        <div className="flex justify-between items-start mb-4">
+                                                            <input
+                                                                className={`text-sm font-black uppercase tracking-tight bg-transparent border-none focus:ring-0 w-full p-0 ${isDark ? 'text-white' : 'text-black'}`}
+                                                                value={item.name}
+                                                                onChange={(e) => renamePalette(item.id, e.target.value)}
+                                                            />
+                                                            <button onClick={() => deletePalette(item.id)} className={`${isDark ? 'text-white/20 hover:text-pink' : 'text-gray-300 hover:text-pink'} transition-colors ml-2`}>
+                                                                {SMILEY_ICONS.sad("w-3.5 h-3.5")}
+                                                            </button>
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            <select
+                                                                className={`text-[9px] font-mono uppercase tracking-widest ${isDark ? 'bg-white/10 text-white/40 focus:text-white' : 'bg-gray-50 text-gray-400 focus:text-black'} border-none rounded-sm p-1 transition-colors`}
+                                                                value={item.board}
+                                                                onChange={(e) => movePalette(item.id, e.target.value)}
+                                                            >
+                                                                {boards.filter(b => b !== 'All').map(b => <option key={b} value={b}>{b}</option>)}
+                                                                <option value="New Board">+ New Board</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {filteredLibrary.length === 0 && (
+                                <div className={`py-32 text-center border-2 border-dashed ${isDark ? 'border-white/10' : 'border-gray-100'} rounded-sm`}>
+                                    <p className={`${isDark ? 'text-white/20' : 'text-gray-300'} font-mono text-[10px] uppercase tracking-widest`}>Your library is empty. Save some palettes to see them here.</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // --- SCENE 5: Analysis (Final Profile) ---
+        const AnalysisScene = ({ palette, onBack }) => {
+            const analysis = useMemo(() => MeaningEngine.generateAnalysis(palette), [palette]);
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-32 pb-32 px-10 max-w-6xl mx-auto">
+                    <div className="text-center mb-20">
+                        <span className="text-[10px] font-mono tracking-[0.3em] text-lime uppercase mb-4 block">Final Profile</span>
+                        <h2 className="text-4xl font-black uppercase tracking-tight text-white mb-4">Atmospheric Analysis</h2>
+                        <div className="w-12 h-1 bg-white/10 mx-auto"></div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+                        {/* ROLES & TECHNICAL */}
+                        <div className="space-y-16">
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Color Roles</h3>
+                                <div className="space-y-4">
+                                    {analysis.roles.map((item, i) => (
+                                        <div key={i} className="flex items-center gap-6 group">
+                                            <div className="w-12 h-12 border border-white/10" style={{ backgroundColor: item.color }}></div>
+                                            <div className="flex-1">
+                                                <p className="text-[11px] font-mono text-white/30 uppercase mb-1">{item.color}</p>
+                                                <p className="text-sm font-black uppercase tracking-tight text-white">{item.role}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Technical Profile</h3>
+                                <div className="grid grid-cols-2 gap-6">
+                                    {Object.entries(analysis.technical).map(([key, val]) => (
+                                        <div key={key}>
+                                            <p className="text-[9px] font-mono text-white/20 uppercase mb-1">{key}</p>
+                                            <p className="text-sm font-medium text-white/80 uppercase">{val}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ENVIRONMENTS & PREVIEW */}
+                        <div className="space-y-16">
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Sensory Environments</h3>
+                                <div className="space-y-8">
+                                    {analysis.sensory.map((env, i) => (
+                                        <div key={i} className="flex gap-4 items-start">
+                                            <span className="text-pink text-[10px] font-mono mt-1">/</span>
+                                            <p className="text-xl font-light italic text-white/70">{env}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end pt-10">
+                                <button onClick={onBack} className="brutal-button-inverse">Return to Workspace</button>
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // ==========================================
+        // 3. Main App Container State Manager
+        // ==========================================
+
+        const TAGLINES = [
+            "color gremlin", "palette goblin", "certified hue-hoarder", "saturation station",
+            "tiny color wizard", "chaos but make it chromatic", "professional vibe guesser",
+            "accidental masterpiece", "moodboard menace", "rgb but emotionally unstable",
+            "the color chemist", "tone translator", "hue interpreter", "emotional swatch specialist",
+            "palette architect", "chroma theorist", "value whisperer", "gradient thinker",
+            "color in context", "intentional chaos", "soft but saturated", "warm tone energy",
+            "cool side of the spectrum", "living in undertones", "high contrast personality",
+            "muted but meaningful", "glowing quietly", "bold by design", "palette with purpose",
+            "design with intention", "color, understood", "clarity through color", "built on contrast",
+            "hue hooligan", "saturation gremlin", "certified swatch sniffer", "vibe thief",
+            "chroma chaos agent", "lil gradient gremlin", "rgb gremlin energy", "color side quest",
+            "professional color fiddler", "swatch hoarder", "accidental color genius", "palette menace",
+            "color chaos coordinator", "just here for the vibes", "hue gremlin on duty",
+            "tiny but saturated", "color button masher", "chroma clown", "vibe mixer 3000",
+            "palette gremlin deluxe", "color curious creature", "unhinged but harmonious",
+            "swatch goblin supreme", "chaos in full color", "hue? never heard of her", "color go brrrr",
+            "doing it for the palette", "emotional support colors", "slightly over-saturated",
+            "certified color weirdo", "tiny palette menace", "color brain go zoom"
+        ];
+
+        const AVATARS = [
+            "XD", "<3", "Rawr", "^_^", "o_O", ">_<", "x_x", "XP", ":P", ";)", ":D", ":3", "._.", "(-.-)", "(ô_ó)", "(/_-)",
+            "☺", "☻", "ツ", "✿", "✦", "✪", "⚛", "☯", "☼", "☾", "⚡", "☘", "⚓", "✈", "⚖", "⛏", "⚔", "⚙", "⚗", "⚕", "♠", "♣", "♥", "♦"
+        ];
+
+        const SMILEY_ICONS = {
+            happy: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 10c1-1 3-1 4 0" /><path d="M13 10c1-1 3-1 4 0" /><path d="M9 15s1.5 2 3 2 3-2 3-2" />
+                </svg>
+            ),
+            cool: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 8l4 4m-4 0l4-4" /><path d="M13 8l4 4m-4 0l4-4" /><path d="M8 16s1.5 3 4 3 4-3 4-3" />
+                </svg>
+            ),
+            wink: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 10h4" /><path d="M13 10c1-1 3-1 4 0" /><path d="M11 15s1 1 2 1" />
+                </svg>
+            ),
+            surprised: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="8" cy="11" r="3" /><circle cx="16" cy="12" r="1.5" /><path d="M10 18h4" />
+                </svg>
+            ),
+            neutral: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="7" y1="12" x2="11" y2="12" /><line x1="13" y1="12" x2="17" y2="12" /><line x1="10" y1="16" x2="14" y2="16" />
+                </svg>
+            ),
+            sad: (className = "w-4 h-4") => (
+                <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 12l4-2m-4 0l4 2" /><path d="M13 10l4 2m-4 0l4-2" /><path d="M10 16s1 1 2 1 2-1 2-1" />
+                </svg>
+            )
+        };
+
+        const ProfileScene = ({ history, onSave, onNavigate, tagline, setTagline, taglines, avatar, setAvatar, avatars, library, setLibrary, userName, setUserName }) => {
+            const [genType, setGenType] = useState(2);
+            const [genPalette, setGenPalette] = useState([]);
+            const [lockedSlots, setLockedSlots] = useState([false, false, false, false, false]);
+            const [randomPalette, setRandomPalette] = useState([]);
+            const [savedFeedback, setSavedFeedback] = useState(false);
+            const [showTaglines, setShowTaglines] = useState(false);
+            const [showAvatars, setShowAvatars] = useState(false);
+            const [filterSize, setFilterSize] = useState(null);
+
+            const toggleLock = (index) => {
+                const next = [...lockedSlots];
+                next[index] = !next[index];
+                setLockedSlots(next);
+            };
+
+            const updateSlotColor = (index, color) => {
+                const next = [...genPalette];
+                next[index] = color;
+                setGenPalette(next);
+            };
+
+            const aiCollaborate = () => {
+                const next = [...genPalette];
+                const pool = history.length > 0 ? history : ['#d7ff81', '#4b611b', '#FA6599', '#ffffff', '#111111'];
+                next.forEach((c, i) => {
+                    if (!lockedSlots[i]) {
+                        const seed = pool[Math.floor(Math.random() * pool.length)];
+                        next[i] = Math.random() > 0.5 ? chroma.mix(c, seed, 0.4).hex() : seed;
+                    }
+                });
+                setGenPalette(next);
+            };
+
+            const generateFromBank = (size) => {
+                const p = [];
+                const pool = history.length > 0 ? history : ['#d7ff81', '#4b611b', '#FA6599', '#ffffff', '#111111'];
+                for (let i = 0; i < size; i++) {
+                    if (lockedSlots[i] && genPalette[i]) {
+                        p.push(genPalette[i]);
+                    } else {
+                        p.push(pool[Math.floor(Math.random() * pool.length)]);
+                    }
+                }
+                setGenPalette(p);
+            };
+
+            const generateRandomNonBank = (size) => {
+                const p = [];
+                for (let i = 0; i < size; i++) {
+                    let c;
+                    do {
+                        c = chroma.random().hex();
+                    } while (history.includes(c));
+                    p.push(c);
+                }
+                setRandomPalette(p);
+            };
+
+            useEffect(() => {
+                if (history.length) generateFromBank(3);
+                generateRandomNonBank(5);
+            }, [history]);
+
+            return (
+                <div className="max-w-6xl mx-auto px-10 pt-32 pb-40 bg-black text-white min-h-screen">
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex flex-col gap-10"
+                    >
+                        <div className="flex items-end gap-10">
+                            <div className="relative">
+                                <div
+                                    onClick={() => setShowAvatars(!showAvatars)}
+                                    className="w-32 h-32 border border-white/20 bg-white/5 flex items-center justify-center text-8xl text-white cursor-pointer hover:bg-lime hover:text-bg transition-colors"
+                                >
+                                    <span>{avatar}</span>
+                                </div>
+                                <AnimatePresence>
+                                    {showAvatars && (
+                                        <motion.div
+                                            initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                                            exit={{ opacity: 0, scale: 0.9, y: 10 }}
+                                            className="absolute top-full left-0 mt-4 brutal-border bg-black p-4 z-50 grid grid-cols-6 gap-2 w-[340px] brutal-shadow-white overflow-y-auto max-h-80"
+                                        >
+                                            {avatars.map((a, i) => (
+                                                <button
+                                                    key={i}
+                                                    onClick={() => { setAvatar(a); setShowAvatars(false); }}
+                                                    className="w-10 h-10 flex items-center justify-center text-xl font-black hover:bg-lime hover:text-bg transition-colors border border-white/5"
+                                                >
+                                                    {a}
+                                                </button>
+                                            ))}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                            <div className="flex flex-col flex-1">
+                                <input
+                                    value={userName}
+                                    onChange={(e) => setUserName(e.target.value)}
+                                    className="text-7xl font-black tracking-tighter mb-1 bg-transparent border-none focus:ring-0 p-0 hover:text-lime transition-colors w-full"
+                                    placeholder="Your Name"
+                                />
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setShowTaglines(!showTaglines)}
+                                        className="text-xl font-medium text-lime hover:text-pink transition-colors text-left lowercase tracking-tight font-sans selection:bg-pink flex items-center gap-2"
+                                        style={{ fontFamily: '"Google Sans Code", monospace' }}
+                                    >
+                                        {tagline} <span className="text-[10px] opacity-40">▼</span>
+                                    </button>
+                                    <AnimatePresence>
+                                        {showTaglines && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -10 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -10 }}
+                                                className="absolute top-full left-0 mt-2 brutal-border bg-black max-h-64 overflow-y-auto z-50 w-80 brutal-shadow-white"
+                                            >
+                                                {taglines.map((t, i) => (
+                                                    <button
+                                                        key={i}
+                                                        onClick={() => { setTagline(t); setShowTaglines(false); }}
+                                                        className="w-full text-left p-3 text-xs uppercase font-black hover:bg-lime hover:text-bg transition-colors border-b border-white/10 last:border-0"
+                                                        style={{ fontFamily: '"Google Sans Code", monospace' }}
+                                                    >
+                                                        {t}
+                                                    </button>
+                                                ))}
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-3">
+                            <h3 className="uppercase text-[10px] font-black tracking-widest opacity-60 font-mono">Personal Palette | Color Bank</h3>
+                            <div className="flex brutal-border h-10 overflow-hidden bg-white/5 relative group">
+                                {history.length > 0 ? (
+                                    [...history]
+                                        .sort((a, b) => chroma(a).get('hsl.h') - chroma(b).get('hsl.h'))
+                                        .map((c, i) => {
+                                            const isLight = chroma(c).luminance() > 0.5;
+                                            return (
+                                                <div
+                                                    key={i}
+                                                    className="flex-1 h-full relative group/color transition-all hover:flex-[4] flex items-center justify-center overflow-hidden"
+                                                    style={{ backgroundColor: c }}
+                                                >
+                                                    <span className={`text-[9px] font-mono font-black uppercase tracking-widest transition-opacity duration-300 opacity-0 group-hover/color:opacity-100 ${isLight ? 'text-black' : 'text-white'}`}>
+                                                        {c}
+                                                    </span>
+                                                    <div className="absolute inset-0 bg-black opacity-0 group-hover/color:opacity-5 transition-opacity pointer-events-none" />
+                                                </div>
+                                            );
+                                        })
+                                ) : (
+                                    <div className="flex-1 flex items-center px-4 text-[10px] opacity-40 italic">No colors in bank yet. Start collaborating!</div>
+                                )}
+                                <div className="absolute inset-0 pointer-events-none border border-white/10" />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2 mt-4">
+                            <h2 className="text-xl font-bold tracking-tighter uppercase font-sans">Color Collection</h2>
+                            <p className="text-[9px] font-bold opacity-40 max-w-2xl font-mono uppercase tracking-widest">collection of colors you have liked enough to keep so far</p>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-6 mt-2">
+                            {[2, 3, 4, 5].map(size => (
+                                <motion.div
+                                    key={size}
+                                    whileHover={{
+                                        scale: 1.05,
+                                        rotate: 1,
+                                        boxShadow: "0 0 25px rgba(255, 255, 255, 0.2)"
+                                    }}
+                                    onClick={() => {
+                                        setGenType(size);
+                                        if (genType !== size) setLockedSlots([false, false, false, false, false]);
+                                        generateFromBank(size);
+                                        setFilterSize(filterSize === size ? null : size);
+                                    }}
+                                    className={`cursor-pointer border-2 transition-all flex flex-col items-center gap-2 aspect-square justify-center ${filterSize === size ? 'bg-lime text-bg border-lime' : 'bg-white/5 text-white border-white/20 hover:border-white'}`}
+                                >
+                                    <div className="text-6xl font-black leading-none">{size}</div>
+                                    <div className="text-[9px] uppercase font-bold tracking-widest font-mono leading-tight">{size} Colors</div>
+                                    {filterSize === size && (
+                                        <div className="text-[8px] font-black uppercase tracking-widest mt-2 animate-pulse">Viewing Collection</div>
+                                    )}
+                                </motion.div>
+                            ))}
+                        </div>
+
+                        <AnimatePresence>
+                            {filterSize && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="overflow-hidden"
+                                >
+                                    <div className="pt-10 border-t border-dashed border-white/10 mt-4 bg-black">
+                                        <div className="flex justify-between items-center mb-6">
+                                            <h3 className="text-xl font-black uppercase text-lime font-mono tracking-tight">{filterSize} Color Collection</h3>
+                                            <button onClick={() => setFilterSize(null)} className="text-[9px] uppercase font-black tracking-widest opacity-40 hover:opacity-100 transition-opacity font-mono">Close ×</button>
+                                        </div>
+                                        <LibraryScene
+                                            library={library.filter(p => p.palette.length === filterSize)}
+                                            setLibrary={setLibrary}
+                                            onBack={() => { }}
+                                            hideHeader={true}
+                                            isDark={true}
+                                            compact={true}
+                                        />
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        {genPalette.length > 0 && (
+                            <div className="flex flex-col gap-4 border border-white/10 p-6 bg-white/5 relative group mt-4">
+                                <div className="flex gap-2">
+                                    {genPalette.map((c, i) => (
+                                        <div key={i} className="flex-1 h-32 border border-white/20 flex flex-col overflow-hidden relative" style={{ backgroundColor: c }}>
+                                            <div className="flex justify-between items-start p-1.5 pt-2">
+                                                <button
+                                                    onClick={(e) => { e.stopPropagation(); toggleLock(i); }}
+                                                    className={`w-7 h-7 flex items-center justify-center rounded-sm transition-all border ${lockedSlots[i] ? 'bg-black text-lime border-lime' : 'bg-black/40 text-white/30 border-transparent hover:border-white/20 hover:text-white'}`}
+                                                >
+                                                    {lockedSlots[i] ? SMILEY_ICONS.cool("w-3 h-3") : SMILEY_ICONS.neutral("w-3 h-3 opacity-50")}
+                                                </button>
+                                                <div className="relative">
+                                                    <label className="cursor-pointer text-[8px] font-black bg-black text-white px-2 py-1 flex items-center gap-1 hover:bg-lime hover:text-bg transition-colors border border-white/10 uppercase font-mono tracking-widest">
+                                                        PICK
+                                                        <input
+                                                            type="color"
+                                                            value={c}
+                                                            onChange={(e) => updateSlotColor(i, e.target.value)}
+                                                            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div className="mt-auto p-1.5">
+                                                <span className="text-[9px] font-black bg-black text-white px-1.5 py-0.5 font-mono">{c}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="flex justify-between items-center px-1">
+                                    <div className="flex flex-col">
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-lime font-mono">Color DNA Lab v1.0</span>
+                                        <span className="text-[8px] opacity-20 font-mono uppercase tracking-tighter">AI Evolution x Personal Curation</span>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => generateFromBank(genType)}
+                                            className="text-[9px] font-black uppercase tracking-widest border border-white/20 text-white/40 px-4 py-2 hover:border-white hover:text-white transition-all bg-transparent"
+                                        >
+                                            Reset
+                                        </button>
+                                        <button
+                                            onClick={aiCollaborate}
+                                            className="text-[9px] font-black uppercase tracking-widest bg-lime text-black px-4 py-2 hover:brutal-shadow-white transition-all"
+                                        >
+                                            AI Collaborate
+                                        </button>
+                                        <button
+                                            onClick={() => { onSave(genPalette); setSavedFeedback('gen'); setTimeout(() => setSavedFeedback(null), 1500); }}
+                                            className="text-[9px] font-black uppercase tracking-widest border border-white px-4 py-2 hover:bg-white hover:text-black transition-all bg-transparent"
+                                        >
+                                            {savedFeedback === 'gen' ? 'Saved!' : 'Save Lab DNA'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="flex flex-col gap-6 py-6 border-t border-white/10 mt-10">
+                            <div className="flex justify-between items-end border-b border-dashed border-white/10 pb-4">
+                                <div className="flex flex-col">
+                                    <h2 className="text-xl font-bold tracking-tighter uppercase">Daily Palette</h2>
+                                    <div className="mt-2 flex flex-col gap-0.5" style={{ fontFamily: '"IBM Plex Mono", monospace' }}>
+                                        <p className="text-[9px] uppercase font-bold tracking-widest opacity-60 text-lime">daily refreshing palette maybe</p>
+                                        <p className="text-[9px] uppercase font-bold tracking-widest opacity-30">you love it maybe you hate it :)</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4">
+                                    <button onClick={() => generateRandomNonBank(5)} className="brutal-button-inverse hover:border-pink">Refresh</button>
+                                    <button
+                                        onClick={() => { onSave(randomPalette); setSavedFeedback('random'); setTimeout(() => setSavedFeedback(null), 1500); }}
+                                        className="brutal-button hover:brutal-shadow-pink transition-all"
+                                    >
+                                        {savedFeedback === 'random' ? 'Saved!' : 'Save to Library'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="flex brutal-border p-1 bg-white">
+                                {randomPalette.map((c, i) => (
+                                    <div key={i} className="flex-1 h-32 border-r last:border-0 border-bg/10" style={{ backgroundColor: c }} />
+                                ))}
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [scene, setScene] = useState('landing');
+            const [palette, setPalette] = useState(['#d7ff81', '#4b611b', '#FA6599', '#ffffff', '#111111']);
+            const [locked, setLocked] = useState([false, false, false, false, false]);
+            const [userHistory, setUserHistory] = useState(() => {
+                const saved = localStorage.getItem('unpalette_history');
+                return saved ? JSON.parse(saved) : [];
+            });
+            const [savedLibrary, setSavedLibrary] = useState(() => {
+                const saved = localStorage.getItem('unpalette_library');
+                return saved ? JSON.parse(saved) : [];
+            });
+            const [currentTagline, setCurrentTagline] = useState(() => {
+                return localStorage.getItem('unpalette_tagline') || TAGLINES[0];
+            });
+            const [selectedAvatar, setSelectedAvatar] = useState(() => {
+                return localStorage.getItem('unpalette_avatar') || AVATARS[0];
+            });
+            const [userName, setUserName] = useState(() => {
+                return localStorage.getItem('unpalette_username') || 'Name Here';
+            });
+
+            useEffect(() => {
+                localStorage.setItem('unpalette_history', JSON.stringify(userHistory));
+            }, [userHistory]);
+
+            useEffect(() => {
+                localStorage.setItem('unpalette_library', JSON.stringify(savedLibrary));
+            }, [savedLibrary]);
+
+            useEffect(() => {
+                if (currentTagline) localStorage.setItem('unpalette_tagline', currentTagline);
+            }, [currentTagline]);
+
+            useEffect(() => {
+                if (selectedAvatar) localStorage.setItem('unpalette_avatar', selectedAvatar);
+            }, [selectedAvatar]);
+
+            useEffect(() => {
+                localStorage.setItem('unpalette_username', userName);
+            }, [userName]);
+
+            const handleNavigate = (newScene) => {
+                setScene(newScene);
+                window.scrollTo(0, 0);
+            }
+
+            const handleCompleteOnboarding = (colors) => {
+                setUserHistory(prev => [...new Set([...prev, ...colors])]);
+                handleNavigate('curator');
+            };
+
+            const saveToLibrary = (p) => {
+                setSavedLibrary(prev => {
+                    const id = Date.now();
+                    return [...prev, {
+                        id,
+                        palette: p,
+                        name: `Palette ${prev.length + 1}`,
+                        board: 'Unsorted'
+                    }];
+                });
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col w-full selection:bg-pink selection:text-white pb-10">
+                    <Navbar onNavigate={handleNavigate} currentScene={scene} />
+                    <AnimatePresence mode="wait">
+                        {scene === 'landing' && (
+                            <LandingScene
+                                key="landing"
+                                onNavigate={handleNavigate} />
+                        )}
+                        {scene === 'onboarding' && (
+                            <PersonalPaletteScene
+                                key="onboarding"
+                                onNavigate={handleNavigate}
+                                preferences={userHistory}
+                                addPreferences={handleCompleteOnboarding} />
+                        )}
+
+                        {scene === 'curator' && (
+                            <CuratorScene
+                                key="curator"
+                                palette={palette} setPalette={setPalette}
+                                locked={locked} setLocked={setLocked}
+                                history={userHistory}
+                                onSave={saveToLibrary}
+                                onGoToLibrary={() => handleNavigate('library')}
+                                onGenerate={() => handleNavigate('analysis')} />
+                        )}
+                        {scene === 'library' && (
+                            <LibraryScene
+                                key="library"
+                                library={savedLibrary}
+                                setLibrary={setSavedLibrary}
+                                onBack={() => handleNavigate('curator')} />
+                        )}
+                        {scene === 'profile' && (
+                            <ProfileScene
+                                key="profile"
+                                history={userHistory}
+                                onSave={saveToLibrary}
+                                tagline={currentTagline}
+                                setTagline={setCurrentTagline}
+                                taglines={TAGLINES}
+                                avatar={selectedAvatar}
+                                setAvatar={setSelectedAvatar}
+                                avatars={AVATARS}
+                                library={savedLibrary}
+                                setLibrary={setSavedLibrary}
+                                userName={userName}
+                                setUserName={setUserName}
+                                onNavigate={handleNavigate} />
+                        )}
+                        {scene === 'analysis' && (
+                            <AnalysisScene
+                                key="analysis"
+                                palette={palette}
+                                onBack={() => handleNavigate('curator')} />
+                        )}</AnimatePresence>
+                </div>
+            );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+
+</html>

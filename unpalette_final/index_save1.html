@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unpalette | Neo-Brutalist AI</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Dependencies -->
+    <script>window.process = { env: { NODE_ENV: 'development' } };</script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/chroma-js@2.4.2/chroma.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=IBM+Plex+Mono:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Google Sans Code"', 'Inter', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    },
+                    colors: {
+                        bg: '#050505',
+                        fg: '#ffffff',
+                        lime: '#d4fc79',
+                        pink: '#FA6599',
+                        panel: '#111111',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg: #050505;
+            --white: #ffffff;
+            --lime: #d4fc79;
+            --pink: #FA6599;
+            --grey: #1a1a1a;
+            --border-thin: 1px;
+            --spacing-lg: 60px;
+            --spacing-md: 32px;
+            --spacing-sm: 16px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--white);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            line-height: 1.25;
+            touch-action: manipulation;
+        }
+
+        /* --- Scrollbar Customization --- */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--grey);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--pink);
+        }
+
+        /* Neo Brutalist Utility Classes */
+        .brutal-border {
+            border: 3px solid #ffffff;
+        }
+
+        .brutal-shadow {
+            box-shadow: 6px 6px 0px #d4fc79;
+        }
+
+        .brutal-shadow-pink {
+            box-shadow: 6px 6px 0px #FA6599;
+        }
+
+        .brutal-shadow-white {
+            box-shadow: 6px 6px 0px #ffffff;
+        }
+
+        .brutal-card {
+            background-color: transparent;
+            border: var(--border-thin) solid rgba(255, 255, 255, 0.1);
+            padding: var(--spacing-sm);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .brutal-card:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .brutal-button {
+            background: var(--white);
+            color: var(--bg);
+            border: none;
+            padding: 16px 36px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .brutal-button:hover {
+            background-color: #ff5e6c;
+            background-image:
+                radial-gradient(at 0% 0%, #ff5e6c 0%, transparent 60%),
+                radial-gradient(at 100% 0%, #ffdb3d 0%, transparent 60%),
+                radial-gradient(at 0% 100%, #3dff70 0%, transparent 60%),
+                radial-gradient(at 100% 100%, #3de8ff 0%, transparent 60%),
+                radial-gradient(at 50% 0%, #3d5cff 0%, transparent 60%),
+                radial-gradient(at 50% 100%, #e33dff 0%, transparent 60%),
+                radial-gradient(at 20% 40%, #ff4bed 0%, transparent 50%),
+                radial-gradient(at 80% 60%, #4bffff 0%, transparent 50%),
+                radial-gradient(at 40% 80%, #ff9e4b 0%, transparent 50%),
+                radial-gradient(at 60% 20%, #a44bff 0%, transparent 50%);
+            background-size: 300% 300%;
+            animation: freeform-flow 6s ease infinite;
+            color: var(--white);
+            transform: scale(1.05);
+        }
+
+        @keyframes freeform-flow {
+            0% {
+                background-position: 0% 0%;
+            }
+
+            50% {
+                background-position: 100% 100%;
+            }
+
+            100% {
+                background-position: 0% 0%;
+            }
+        }
+
+        .brutal-button-inverse {
+            background: transparent;
+            color: var(--white);
+            border: var(--border-thin) solid var(--white);
+            padding: 10px 24px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .brutal-button-inverse:hover {
+            background: var(--white);
+            color: var(--bg);
+        }
+
+        .brutal-input {
+            background-color: transparent;
+            border: var(--border-thin) solid rgba(255, 255, 255, 0.2);
+            color: var(--white);
+            font-family: 'IBM Plex Mono', monospace;
+            padding: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        .brutal-input:focus {
+            border-color: var(--lime);
+            outline: none;
+        }
+
+        /* --- Custom Cursor --- */
+        #custom-cursor {
+            width: 8px;
+            height: 8px;
+            background: var(--white);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transition: transform 0.1s ease;
+        }
+
+        .cursor-hover {
+            transform: scale(4);
+            background: var(--pink) !important;
+        }
+
+        .radiating-aura-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .aura-dot {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(20px);
+            opacity: 0;
+            background: linear-gradient(135deg, #ffb3ba, #ffdfba, #ffffba, #baffc9, #bae1ff, #d0baff, #ffb3ba);
+            background-size: 300% 300%;
+        }
+
+        .dot-1 {
+            top: -30px;
+            left: -20px;
+            animation: dot-pop 6s ease-in-out 0s infinite, gradient-flow 5s linear -2s infinite;
+        }
+
+        .dot-2 {
+            bottom: -50px;
+            right: -20px;
+            animation: dot-pop 7s ease-in-out 2s infinite, gradient-flow 6s linear -4s infinite alternate;
+        }
+
+        .dot-3 {
+            top: 40px;
+            left: 30%;
+            animation: dot-pop 8s ease-in-out 4s infinite, gradient-flow 7s linear -6s infinite;
+        }
+
+        @keyframes dot-pop {
+            0% {
+                transform: scale(0.6) translate(0, 0);
+                opacity: 0;
+            }
+
+            40% {
+                transform: scale(2) translate(15px, -15px);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(0.6) translate(-10px, 10px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes gradient-flow {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .radiating-aura-content {
+            position: relative;
+            z-index: 1;
+            display: inline-block;
+        }
+
+        /* --- Logo Wave Effect --- */
+        .logo-wave-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-wave {
+            position: absolute;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle, rgba(212, 252, 121, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: wave-pulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes wave-pulse {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.2;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(0.8);
+                opacity: 0.2;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+        const MotionLib = window.Motion || window.FramerMotion;
+        const { motion, AnimatePresence } = MotionLib;
+
+        // ==========================================
+        // 1. Core Logic: AI Meaning & Heuristics
+        // ==========================================
+
+        const MeaningEngine = {
+            generateAnalysis: (colors) => {
+                const chromas = colors.map(c => chroma(c));
+                let avgS = 0, temps = [];
+                chromas.forEach(c => {
+                    const sat = c.hsl()[1];
+                    if (!isNaN(sat)) avgS += sat;
+                    const temp = c.temperature();
+                    if (!isNaN(temp)) temps.push(temp);
+                });
+                avgS /= colors.length;
+                const avgTemp = temps.length > 0 ? (temps.reduce((a, b) => a + b, 0) / temps.length) : 6500;
+                const isWarm = avgTemp < 6500;
+                const contrastRatio = chroma.contrast(chromas[0], chromas[colors.length - 1]).toFixed(2);
+
+                const roles = ["Anchor", "Accent", "Energy", "Neutral", "Depth"];
+                const environments = isWarm ? ["Sunswept Studio", "Clay Workshop", "Autumnal Library"] : ["Glacial Gallery", "Obsidian Workspace", "Twilight Terminal"];
+
+                return {
+                    technical: {
+                        temperature: `${Math.round(avgTemp)}K`,
+                        contrast: contrastRatio,
+                        saturation: avgS > 0.6 ? 'High' : (avgS < 0.3 ? 'Low' : 'Moderate'),
+                        accessibility: contrastRatio > 4.5 ? 'AA Compliant' : 'Decorative Only'
+                    },
+                    sensory: environments,
+                    roles: roles.map((r, i) => ({ role: r, color: colors[i] }))
+                };
+            },
+
+            collaborate: (currentColors, lockedStates, prompt, userHistory) => {
+                const newColors = [...currentColors];
+                const p = prompt.toLowerCase();
+
+                // If user just presses 'generate' without a prompt, optionally bias towards their history
+                let baseHueTarget = null;
+                if (!prompt && userHistory.length > 0) {
+                    // 50% chance to bias towards a random historical favorite
+                    if (Math.random() > 0.5) {
+                        const historyColor = userHistory[Math.floor(Math.random() * userHistory.length)];
+                        baseHueTarget = chroma(historyColor).hsl()[0];
+                    }
+                }
+
+                let hueShift = 0, satShift = 0, lightShift = 0;
+
+                if (p.includes('summery') || p.includes('warm') || p.includes('hot')) { hueShift = -30; satShift = 0.2; }
+                if (p.includes('cold') || p.includes('cool') || p.includes('winter')) { hueShift = 30; satShift = -0.1; }
+                if (p.includes('dark') || p.includes('deep')) lightShift = -0.2;
+                if (p.includes('light') || p.includes('pastel') || p.includes('airy')) { lightShift = 0.3; satShift = -0.2; }
+                if (p.includes('vibrant') || p.includes('pop') || p.includes('bright')) satShift = 0.4;
+                if (p.includes('mute') || p.includes('subtle') || p.includes('grey') || p.includes('boring')) satShift = -0.4;
+                if (p.includes('surprised') || p.includes('crazy') || p.includes('wild')) { hueShift = Math.random() * 180; satShift = 0.5; }
+
+                for (let i = 0; i < 5; i++) {
+                    if (!lockedStates[i]) {
+                        if (hueShift === 0 && satShift === 0 && lightShift === 0 && baseHueTarget === null) {
+                            newColors[i] = chroma.random().hex();
+                        } else {
+                            let bc;
+                            if (hueShift === 0 && satShift === 0 && lightShift === 0 && baseHueTarget !== null) {
+                                // Bias towards history
+                                bc = chroma.hsl(baseHueTarget + (Math.random() * 60 - 30), Math.random(), Math.random());
+                            } else {
+                                // Bias towards prompt
+                                bc = chroma(currentColors[i]).set('hsl.h', `+${hueShift}`);
+                                bc = satShift > 0 ? bc.saturate(satShift * 5) : bc.desaturate(Math.abs(satShift) * 5);
+                                bc = lightShift > 0 ? bc.brighten(lightShift * 3) : bc.darken(Math.abs(lightShift) * 3);
+                                bc = bc.set('hsl.h', `+${Math.random() * 20 - 10}`); // Add slight chaotic drift
+                            }
+                            newColors[i] = bc.hex();
+                        }
+                    }
+                }
+                return newColors;
+            }
+        };
+
+        // ==========================================
+        // 2. UI Components
+        // ==========================================
+
+        const Navbar = ({ onNavigate, currentScene }) => (
+            <nav className="fixed top-0 w-full bg-bg z-50 border-b border-white/10 backdrop-blur-md">
+                <div className="max-w-7xl mx-auto px-10 h-24 flex justify-between items-center">
+                    <div className="flex items-center gap-4 cursor-pointer" onClick={() => onNavigate('landing')}>
+                        <img src="logo.png" alt="Unpalette" className="h-6 object-contain opacity-90 hover:opacity-100 transition-opacity" />
+                    </div>
+                    <div className="flex gap-8 text-[11px] font-medium uppercase tracking-[0.12em] text-white/60" style={{ fontFamily: '"Google Sans Code", monospace' }}>
+                        <button onClick={() => onNavigate('onboarding')} className={`hover:text-white transition-colors ${currentScene === 'onboarding' ? 'text-white' : ''}`}>Create</button>
+                        <button className="hover:text-white transition-colors">Log In</button>
+                        <button className="hover:text-white transition-colors">Make Account</button>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        // --- SCENE 1: Landing ---
+        const LandingScene = ({ onNavigate }) => {
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-20 pb-20 px-10 max-w-6xl mx-auto text-center flex flex-col justify-center items-center relative overflow-hidden bg-bg">
+                    <motion.div
+                        initial={{ y: 20, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ delay: 0.2 }}
+                        className="mb-8 z-10 flex flex-col items-center"
+                    >
+                        <h1 className="text-4xl md:text-5xl font-black tracking-normal text-white mb-2 uppercase leading-none">
+                            Discover your
+                        </h1>
+                        <div className="mb-8 logo-wave-wrap">
+                            <div className="logo-wave"></div>
+                            <img src="logo.png" alt="Unpalette" className="h-20 md:h-24 object-contain relative z-10" />
+                        </div>
+                        <p className="text-[13px] text-white/50 max-w-xl mx-auto font-light leading-tight text-center tracking-wide" style={{ fontFamily: '"Google Sans Code", monospace' }}>
+                            Unpalette is a collaborative color tool that analyzes your palette, <br />
+                            reveals its mood, and helps you refine it intentionally.
+                        </p>
+                    </motion.div>
+
+                    <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => onNavigate('onboarding')}
+                        className="brutal-button z-10"
+                    >
+                        Start Collaborating
+                    </motion.button>
+                </motion.div>
+            );
+        };
+
+        // --- SCENE 2: Personal Palette Selection ---
+        const COLOR_CATEGORIES = [
+            {
+                name: 'Red',
+                color: '#ff4b5c',
+                shades: [
+                    ...chroma.scale(['#ffb3ba', '#ff4b5c', '#800020']).colors(33), // Blue-based/Crimson
+                    ...chroma.scale(['#ffcccc', '#ff0000', '#470001']).colors(34), // Pure/Scarlet
+                    ...chroma.scale(['#ffd1dc', '#ff4500', '#8b0000']).colors(33)  // Orange-based/Vermilion
+                ]
+            },
+            {
+                name: 'Orange',
+                color: '#ff9d4b',
+                shades: [
+                    ...chroma.scale(['#ffeadb', '#ff9d4b', '#ff4500']).colors(33), // Bright/Sat
+                    ...chroma.scale(['#ffcc99', '#e67e22', '#6e2b00']).colors(34), // Burnt/Earthy
+                    ...chroma.scale(['#ffe5b4', '#ffa500', '#d35400']).colors(33)  // Peach/Golden
+                ]
+            },
+            {
+                name: 'Yellow',
+                color: '#ffdb3d',
+                shades: [
+                    ...chroma.scale(['#ffffd1', '#ffdb3d', '#f1c40f']).colors(33), // Lemon/Cold
+                    ...chroma.scale(['#fff9c4', '#fdd835', '#f57f17']).colors(34), // Golden/Warm
+                    ...chroma.scale(['#fafad2', '#ffff00', '#808000']).colors(33)  // Acid/Olive-tint
+                ]
+            },
+            {
+                name: 'Green',
+                color: '#3dff70',
+                shades: [
+                    ...chroma.scale(['#e8f5e9', '#3dff70', '#1b5e20']).colors(33), // Emerald/Fresh
+                    ...chroma.scale(['#f1f8e9', '#8bc34a', '#33691e']).colors(34), // Lime/Earth
+                    ...chroma.scale(['#e0f2f1', '#4db6ac', '#004d40']).colors(33)  // Teal/Forest
+                ]
+            },
+            {
+                name: 'Cyan',
+                color: '#3de8ff',
+                shades: [
+                    ...chroma.scale(['#e0f7fa', '#3de8ff', '#006064']).colors(33), // Electric/Ice
+                    ...chroma.scale(['#b2ebf2', '#00bcd4', '#00838f']).colors(34), // Sky/Cerulean
+                    ...chroma.scale(['#e0f2f1', '#26a69a', '#004d40']).colors(33)  // Turquoise/Mint
+                ]
+            },
+            {
+                name: 'Blue',
+                color: '#3d5cff',
+                shades: [
+                    ...chroma.scale(['#e3f2fd', '#3d5cff', '#0d47a1']).colors(33), // Royal/Vibrant
+                    ...chroma.scale(['#e8eaf6', '#3f51b5', '#1a237e']).colors(34), // Indigo/Deep
+                    ...chroma.scale(['#e1f5fe', '#03a9f4', '#01579b']).colors(33)  // Electric/Light
+                ]
+            },
+            {
+                name: 'Purple',
+                color: '#b03dff',
+                shades: [
+                    ...chroma.scale(['#f3e5f5', '#b03dff', '#4a148c']).colors(33), // Royal/Violet
+                    ...chroma.scale(['#ede7f6', '#673ab7', '#311b92']).colors(34), // Deep/Grape
+                    ...chroma.scale(['#fce4ec', '#d81b60', '#880e4f']).colors(33)  // Magenta-tint
+                ]
+            },
+            {
+                name: 'Pink',
+                color: '#ff3d9e',
+                shades: [
+                    ...chroma.scale(['#fce4ec', '#ff3d9e', '#880e4f']).colors(33), // Hot/Neon
+                    ...chroma.scale(['#f8bbd0', '#e91e63', '#ad1457']).colors(34), // Strawberry/Sweet
+                    ...chroma.scale(['#fff1f0', '#ff4d4f', '#a8071a']).colors(33)  // Rose/Coral-tint
+                ]
+            },
+            {
+                name: 'Neutral',
+                color: '#888888',
+                shades: [
+                    ...chroma.scale(['#ffffff', '#f5f5f5', '#e0e0e0', '#bdbdbd']).colors(33), // Silvers/Whites
+                    ...chroma.scale(['#9e9e9e', '#757575', '#616161', '#424242']).colors(34), // Grays/Mid
+                    ...chroma.scale(['#333333', '#212121', '#000000']).colors(33)  // Onyx/Blacks
+                ]
+            }
+        ];
+
+        const PersonalPaletteScene = ({ onNavigate, addPreferences, preferences }) => {
+            const [selected, setSelected] = useState(preferences || []);
+            const [activeCategory, setActiveCategory] = useState(null);
+            const targetCount = 30;
+
+            const toggleColor = (c) => {
+                if (selected.includes(c)) setSelected(selected.filter(x => x !== c));
+                else if (selected.length < targetCount) setSelected([...selected, c]);
+            };
+
+            const handleComplete = () => {
+                if (selected.length === targetCount) {
+                    addPreferences(selected);
+                    onNavigate('curator');
+                }
+            };
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-32 pb-32 px-10 max-w-7xl mx-auto flex flex-col items-center w-full overflow-x-hidden bg-white text-black">
+                    <div className="text-center mb-12">
+                        <h2 className="text-4xl font-black uppercase tracking-tight text-gray-900 mb-4">Core Palette</h2>
+                        <div className="flex flex-col items-center gap-3">
+                            <p className="text-gray-400 text-[11px] font-mono tracking-widest uppercase">
+                                Collection Progress: {selected.length} / {targetCount}
+                            </p>
+                            <div className="w-80 h-1 bg-gray-100 rounded-full overflow-hidden">
+                                <motion.div
+                                    className="h-full bg-pink"
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${(selected.length / targetCount) * 100}%` }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Category Grid */}
+                    <div className="grid grid-cols-3 md:grid-cols-9 gap-4 mb-12 w-full">
+                        {COLOR_CATEGORIES.map((cat) => (
+                            <motion.button
+                                key={cat.name}
+                                whileHover={{ y: -5 }}
+                                onClick={() => setActiveCategory(activeCategory === cat.name ? null : cat.name)}
+                                className={`aspect-square flex flex-col items-center justify-center gap-2 border transition-all ${activeCategory === cat.name ? 'border-black bg-gray-50 shadow-inner' : 'border-gray-100 bg-gray-50/50 hover:border-gray-300'}`}
+                            >
+                                <div className="w-10 h-10 rounded-sm shadow-sm" style={{ backgroundColor: cat.color }} />
+                                <span className="text-[10px] font-black uppercase tracking-tighter text-gray-500">{cat.name}</span>
+                            </motion.button>
+                        ))}
+                    </div>
+
+                    {/* Shade Drawer */}
+                    <AnimatePresence mode="wait">
+                        {activeCategory && (
+                            <motion.div
+                                key={activeCategory}
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                className="w-full overflow-hidden mb-16"
+                            >
+                                <div className="bg-gray-50 border border-gray-100 p-8 rounded-sm">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-gray-400">Select Shades of {activeCategory}</h3>
+                                        <button onClick={() => setActiveCategory(null)} className="text-[10px] text-gray-300 hover:text-black uppercase font-mono">Close Drawer</button>
+                                    </div>
+                                    <div className="grid grid-cols-5 md:grid-cols-10 lg:grid-cols-20 gap-1.5">
+                                        {COLOR_CATEGORIES.find(c => c.name === activeCategory).shades.map((shade) => {
+                                            const isSelected = selected.includes(shade);
+                                            return (
+                                                <motion.div
+                                                    key={shade}
+                                                    whileHover={{ zIndex: 10, outline: '2px solid black' }}
+                                                    onClick={() => toggleColor(shade)}
+                                                    className={`aspect-square cursor-pointer transition-all ${isSelected ? 'ring-2 ring-black ring-inset z-10' : 'opacity-90 hover:opacity-100'}`}
+                                                    style={{ backgroundColor: shade }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    {/* Pantone Swatch Strip */}
+                    <div className="w-full overflow-hidden">
+                        <div className="flex overflow-x-auto gap-4 pb-8 mb-12 scrollbar-thin scrollbar-thumb-gray-200 px-4 mask-fade-edges w-full">
+                            {selected.length === 0 && (
+                                <div className="w-full flex justify-center items-center h-48 border border-dashed border-gray-200 text-gray-300 font-mono text-[10px] uppercase tracking-widest">
+                                    Open a category to begin your curation
+                                </div>
+                            )}
+                            {selected.map((color, i) => (
+                                <motion.div
+                                    key={`${color}-${i}`}
+                                    initial={{ x: 20, opacity: 0 }}
+                                    animate={{ x: 0, opacity: 1 }}
+                                    className="flex-shrink-0 w-28 h-44 bg-white flex flex-col group relative shadow-2xl"
+                                >
+                                    <div className="flex-grow" style={{ backgroundColor: color }} />
+                                    <div className="p-3">
+                                        <div className="text-[10px] font-black text-black leading-none mb-1 uppercase">Unpalett#e</div>
+                                        <div className="text-[9px] font-mono text-black/60 uppercase tracking-tighter mb-2">{color}</div>
+                                        <div className="text-[8px] font-bold text-black/30 uppercase leading-none">Aura Core</div>
+                                    </div>
+                                    <button
+                                        onClick={() => toggleColor(color)}
+                                        className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black rounded-full flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity border border-black/10 shadow-sm"
+                                    >
+                                        ✕
+                                    </button>
+                                </motion.div>
+                            ))}
+                        </div>
+
+                        <div className="flex justify-center">
+                            <button
+                                onClick={handleComplete}
+                                disabled={selected.length < targetCount}
+                                className={`brutal-button-inverse border-black text-black px-12 py-3 hover:bg-black hover:text-white transition-all ${selected.length < targetCount ? 'opacity-20 cursor-not-allowed grayscale' : ''}`}
+                            >
+                                {selected.length < targetCount ? `${targetCount - selected.length} more` : 'Finalize & Enter Workspace'}
+                            </button>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // Scenes 2.5 and 3 removed per user request.
+
+
+
+        // --- SCENE 4: Collaboration Gallery (The Collaborator) ---
+        const CuratorScene = ({ history, onGenerate }) => {
+            const [displayCount, setDisplayCount] = useState(3);
+            const [activeFilter, setActiveFilter] = useState('All');
+
+            const getReadableColor = (bg) => chroma(bg).luminance() > 0.5 ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)';
+
+            const generateExhaustiveSet = (size) => {
+                const results = [];
+                const pool = [...history];
+                if (!pool.length) return [];
+
+                // Shuffle pool to ensure random distribution initially
+                const shuffled = [...pool].sort(() => Math.random() - 0.5);
+
+                // We want to create enough palettes to cover all 30 colors
+                // If each palette has 'size' colors, we need 30/size palettes
+                const count = Math.max(12, Math.ceil(30 / size) * 2);
+
+                for (let i = 0; i < count; i++) {
+                    const palette = [];
+                    // Ensure every color from shuffled is used at least once as a main color
+                    const mainColor = shuffled[i % shuffled.length];
+                    palette.push(mainColor);
+
+                    // Fill the rest with random colors from the pool
+                    for (let j = 1; j < size; j++) {
+                        const randomColor = pool[Math.floor(Math.random() * pool.length)];
+                        palette.push(randomColor);
+                    }
+                    results.push(palette);
+                }
+                return results;
+            };
+
+            const [tallPalettes, setTallPalettes] = useState([]);
+            const [customPalette, setCustomPalette] = useState([]);
+
+            const addToCustom = (color) => {
+                if (customPalette.length < 5 && !customPalette.includes(color)) {
+                    setCustomPalette([...customPalette, color]);
+                }
+            };
+
+            const removeFromCustom = (color) => {
+                setCustomPalette(customPalette.filter(c => c !== color));
+            };
+
+            useEffect(() => {
+                if (history.length) {
+                    setTallPalettes(generateExhaustiveSet(displayCount));
+                }
+            }, [history, displayCount]);
+
+            const swapMainColor = (index) => {
+                const newPalettes = [...tallPalettes];
+                const p = [...newPalettes[index]];
+                // Rotate: [0, 1, 2] -> [1, 2, 0]
+                const shifted = [...p.slice(1), p[0]];
+                newPalettes[index] = shifted;
+                setTallPalettes(newPalettes);
+            };
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen bg-white text-black font-sans selection:bg-pink selection:text-white">
+                    {/* SKETCH-INSPIRED HEADER */}
+                    <div className="pt-24 px-12 pb-12 border-b border-gray-100 mb-12">
+                        <div className="flex justify-between items-start mb-12">
+                            <div>
+                                <h1 className="text-2xl font-black mb-1">Unpallette</h1>
+                                <h2 className="text-4xl font-black uppercase tracking-tighter">Collaborator</h2>
+                                <div className="flex flex-col gap-1 mt-4">
+                                    <div className="w-96 h-[2px] bg-black"></div>
+                                    <div className="w-80 h-[2px] bg-black"></div>
+                                    <div className="w-88 h-[2px] bg-black"></div>
+                                </div>
+                            </div>
+                            <div className="flex gap-4">
+                                <div className="w-8 h-[3px] bg-black"></div>
+                                <div className="w-8 h-[3px] bg-black"></div>
+                                <div className="w-8 h-[3px] bg-black"></div>
+                            </div>
+                        </div>
+
+                        {/* CONTROLS */}
+                        <div className="flex flex-col md:flex-row justify-between items-end gap-8">
+                            <div className="flex gap-10 border-b border-transparent">
+                                {['All', 'Typography', 'UI', 'Editorial', 'Locked'].map(f => (
+                                    <button
+                                        key={f}
+                                        onClick={() => setActiveFilter(f)}
+                                        className={`text-[11px] font-black uppercase tracking-widest pb-4 border-b-2 transition-all ${activeFilter === f ? 'border-pink text-black' : 'border-transparent text-gray-300 hover:text-black'}`}
+                                    >
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex bg-gray-50 p-1 rounded-sm border border-gray-100">
+                                {[2, 3, 4, 5].map(num => (
+                                    <button
+                                        key={num}
+                                        onClick={() => setDisplayCount(num)}
+                                        className={`px-8 py-2 text-[11px] font-black uppercase tracking-widest rounded-sm transition-all ${displayCount === num ? 'bg-white text-black shadow-sm' : 'text-black/30 hover:text-black'}`}
+                                    >
+                                        {num} Colors
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* CUSTOM PALETTE CREATOR (THE BUILDER) */}
+                    <div className="px-12 mb-32">
+                        <div className="bg-gray-50 border-2 border-dashed border-gray-201 p-12 rounded-sm relative overflow-hidden">
+                            <div className="relative z-10">
+                                <span className="text-[10px] font-mono tracking-[0.3em] text-pink uppercase mb-4 block">Manual Workspace</span>
+                                <h2 className="text-3xl font-black uppercase tracking-tighter mb-4">Craft Your Own Palette</h2>
+                                <p className="text-xs text-gray-500 mb-12 max-w-xl">Combine your curated colors into a custom pattern. These will be highlighted in your final export.</p>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+                                    {/* SELECTION POOL */}
+                                    <div>
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <span className="w-6 h-6 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-black">01</span>
+                                            <h3 className="text-[11px] font-black uppercase tracking-widest text-black italic">The Selection Pool</h3>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400 mb-6 font-mono leading-relaxed">Click colors from your 30-shade foundation to pull them into your active draft.</p>
+                                        <div className="grid grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-4 scrollbar-thin">
+                                            {history.map((c, i) => (
+                                                <motion.button
+                                                    key={i}
+                                                    whileHover={{ scale: 1.05, zIndex: 10 }}
+                                                    onClick={() => addToCustom(c)}
+                                                    className={`aspect-[3/4] rounded-sm border-2 transition-all ${customPalette.includes(c) ? 'border-pink ring-2 ring-pink ring-offset-2' : 'border-black/5 hover:border-gray-300'}`}
+                                                    style={{ backgroundColor: c }}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* DRAFT AREA */}
+                                    <div className="flex flex-col">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <span className="w-6 h-6 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-black">02</span>
+                                            <h3 className="text-[11px] font-black uppercase tracking-widest text-black italic">Active Draft</h3>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400 mb-6 font-mono leading-relaxed">Assemble up to 5 colors into a unified sequence. Review contrast and energy.</p>
+                                        <div className="flex gap-4 h-64 mb-10">
+                                            {[0, 1, 2, 3, 4].map(i => (
+                                                <div
+                                                    key={i}
+                                                    className="flex-1 border-2 border-dashed border-gray-200 rounded-sm relative flex flex-col group overflow-hidden"
+                                                    style={{ backgroundColor: customPalette[i] || 'transparent' }}
+                                                >
+                                                    {customPalette[i] && (
+                                                        <div className="mt-auto p-4 bg-white/90 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <p className="text-[9px] font-mono text-black mb-2">{customPalette[i]}</p>
+                                                            <button
+                                                                onClick={() => removeFromCustom(customPalette[i])}
+                                                                className="text-[9px] font-black uppercase text-pink hover:text-black transition-colors"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                    {!customPalette[i] && (
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <div className="w-1 h-6 bg-gray-200 rounded-full"></div>
+                                                            <div className="w-6 h-1 bg-gray-200 rounded-full absolute"></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <button
+                                            disabled={customPalette.length < 2}
+                                            onClick={() => {
+                                                setTallPalettes([customPalette, ...tallPalettes]);
+                                                setCustomPalette([]);
+                                            }}
+                                            className={`w-full py-4 text-[11px] font-black uppercase tracking-widest border-2 transition-all ${customPalette.length >= 2 ? 'bg-black text-white border-black hover:bg-pink hover:border-pink' : 'bg-transparent text-gray-300 border-gray-100 cursor-not-allowed'}`}
+                                        >
+                                            Capture to Workspace
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* UNIFIED TALL RECTANGLE GALLERY */}
+                    <div className="px-12 pb-48">
+                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6">
+                            {tallPalettes.map((p, idx) => (
+                                <motion.div
+                                    key={`tall-${idx}`}
+                                    whileHover={{ y: -5 }}
+                                    className="aspect-[2/5] rounded-sm relative overflow-hidden flex flex-col p-6 shadow-sm group border border-gray-50"
+                                    style={{ backgroundColor: p[0] }}
+                                >
+                                    <h3 className="text-[10px] font-mono uppercase tracking-tighter mix-blend-difference text-white">
+                                        {p[0]}
+                                    </h3>
+                                    <div className="mt-auto flex flex-col gap-1.5">
+                                        {p.map((c, i) => (
+                                            <div
+                                                key={i}
+                                                className="w-full"
+                                                style={{
+                                                    backgroundColor: c,
+                                                    height: `${2 + (i * 5)}px`,
+                                                    opacity: 0.9
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); swapMainColor(idx); }}
+                                        className="absolute top-4 right-4 p-2 bg-black/5 hover:bg-black/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                    >
+                                        <i className="fas fa-sync-alt text-[10px] text-white mix-blend-difference"></i>
+                                    </button>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Final Action Bar */}
+                    <div className="fixed bottom-0 left-0 w-full h-20 bg-white/95 backdrop-blur-md border-t border-gray-100 flex items-center justify-between px-12 z-50">
+                        <div className="flex items-center gap-4">
+                            <i className="fas fa-magic text-pink"></i>
+                            <p className="text-[11px] font-black uppercase tracking-widest">Generative DNA Calibration</p>
+                        </div>
+                        <button onClick={onGenerate} className="brutal-button-inverse border-black text-black px-12 py-3 hover:bg-black hover:text-white transition-all">
+                            Reveal Final Atmospheric Profile
+                        </button>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // --- SCENE 5: Analysis (Final Profile) ---
+        const AnalysisScene = ({ palette, onBack }) => {
+            const analysis = useMemo(() => MeaningEngine.generateAnalysis(palette), [palette]);
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-32 pb-32 px-10 max-w-6xl mx-auto">
+                    <div className="text-center mb-20">
+                        <span className="text-[10px] font-mono tracking-[0.3em] text-lime uppercase mb-4 block">Final Profile</span>
+                        <h2 className="text-4xl font-black uppercase tracking-tight text-white mb-4">Atmospheric Analysis</h2>
+                        <div className="w-12 h-1 bg-white/10 mx-auto"></div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+                        {/* ROLES & TECHNICAL */}
+                        <div className="space-y-16">
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Color Roles</h3>
+                                <div className="space-y-4">
+                                    {analysis.roles.map((item, i) => (
+                                        <div key={i} className="flex items-center gap-6 group">
+                                            <div className="w-12 h-12 border border-white/10" style={{ backgroundColor: item.color }}></div>
+                                            <div className="flex-1">
+                                                <p className="text-[11px] font-mono text-white/30 uppercase mb-1">{item.color}</p>
+                                                <p className="text-sm font-black uppercase tracking-tight text-white">{item.role}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Technical Profile</h3>
+                                <div className="grid grid-cols-2 gap-6">
+                                    {Object.entries(analysis.technical).map(([key, val]) => (
+                                        <div key={key}>
+                                            <p className="text-[9px] font-mono text-white/20 uppercase mb-1">{key}</p>
+                                            <p className="text-sm font-medium text-white/80 uppercase">{val}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ENVIRONMENTS & PREVIEW */}
+                        <div className="space-y-16">
+                            <div>
+                                <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-8 border-b border-white/5 pb-2">Sensory Environments</h3>
+                                <div className="space-y-8">
+                                    {analysis.sensory.map((env, i) => (
+                                        <div key={i} className="flex gap-4 items-start">
+                                            <span className="text-pink text-[10px] font-mono mt-1">/</span>
+                                            <p className="text-xl font-light italic text-white/70">{env}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end pt-10">
+                                <button onClick={onBack} className="brutal-button-inverse">Return to Workspace</button>
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // ==========================================
+        // 3. Main App Container State Manager
+        // ==========================================
+
+        const App = () => {
+            const [scene, setScene] = useState('landing');
+            const [palette, setPalette] = useState(['#d7ff81', '#4b611b', '#FA6599', '#ffffff', '#111111']);
+            const [locked, setLocked] = useState([false, false, false, false, false]);
+            const [userHistory, setUserHistory] = useState([]);
+
+            const handleNavigate = (newScene) => {
+                setScene(newScene);
+                window.scrollTo(0, 0);
+            }
+
+            const handleCompleteOnboarding = (colors) => {
+                // Save to historical preferences
+                const newHistory = [...new Set([...userHistory, ...colors])];
+                setUserHistory(newHistory);
+                handleNavigate('curator');
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col selection:bg-pink selection:text-white pb-10">
+                    <Navbar onNavigate={handleNavigate} currentScene={scene} />
+                    <AnimatePresence mode="wait">
+                        {scene === 'landing' && (
+                            <LandingScene
+                                key="landing"
+                                onNavigate={handleNavigate} />
+                        )}
+                        {scene === 'onboarding' && (
+                            <PersonalPaletteScene
+                                key="onboarding"
+                                onNavigate={handleNavigate}
+                                preferences={userHistory}
+                                addPreferences={handleCompleteOnboarding} />
+                        )}
+
+                        {scene === 'curator' && (
+                            <CuratorScene
+                                key="curator"
+                                palette={palette} setPalette={setPalette}
+                                locked={locked} setLocked={setLocked}
+                                history={userHistory}
+                                onGenerate={() => handleNavigate('analysis')} />
+                        )}
+                        {scene === 'analysis' && (
+                            <AnalysisScene
+                                key="analysis"
+                                palette={palette}
+                                onBack={() => handleNavigate('curator')} />
+                        )}</AnimatePresence>
+                </div>
+            );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
